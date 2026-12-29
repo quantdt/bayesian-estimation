@@ -93,7 +93,7 @@ far_states <- sort(table(far$state), decreasing = TRUE)
 tags$p(sprintf(
   "The two models agree closely: for the median county, the difference is %s. The difference is more than 5%% in %s counties, most of them in %s (%s). In these counties the sample is small, and the state effect moves the Bayes estimate. The Fay-Herriot model has no state effect.",
   pct(100 * median(abs(ratio - 1)), 2), comma(nrow(far)),
-  if (length(far_states)) names(far_states)[1] else "no state", if (length(far_states)) comma(far_states[[1]]) else "0"))
+  if (length(far_states)) state_names[[names(far_states)[1]]] else "no state", if (length(far_states)) comma(far_states[[1]]) else "0"))
 ```
 
 ```{r}
