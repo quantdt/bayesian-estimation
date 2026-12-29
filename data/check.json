@@ -5,19 +5,19 @@
     "counties": 3142,
     "median_cv_direct": 4.11185,
     "median_cv_fh": 3.709798,
-    "median_cv_hb": 3.615689,
+    "median_cv_hb": 3.616343,
     "cv_over_10_direct": 294,
     "cv_over_10_fh": 0,
     "cv_over_10_hb": 0,
     "saipe_gap_direct": 2.837308,
     "saipe_gap_fh": 2.212113,
-    "saipe_gap_hb": 2.194056,
+    "saipe_gap_hb": 2.192773,
     "median_gamma": 0.813529,
     "cv_lower_fh": 3142,
     "cv_lower_hb": 3094,
-    "fh_hb_median_gap": 0.483177,
+    "fh_hb_median_gap": 0.478758,
     "corr_log_direct_saipe": 0.959478,
-    "corr_log_hb_saipe": 0.980237
+    "corr_log_hb_saipe": 0.980239
   },
   "by_size": [
     {
@@ -25,13 +25,13 @@
       "counties": 736,
       "median_cv_direct": 7.49021,
       "median_cv_fh": 5.652632,
-      "median_cv_hb": 5.27958,
+      "median_cv_hb": 5.282537,
       "cv_over_10_direct": 235,
       "cv_over_10_fh": 0,
       "cv_over_10_hb": 0,
       "saipe_gap_direct": 6.521614,
       "saipe_gap_fh": 4.034873,
-      "saipe_gap_hb": 3.876454,
+      "saipe_gap_hb": 3.881201,
       "median_gamma": 0.567993
     },
     {
@@ -39,13 +39,13 @@
       "counties": 1407,
       "median_cv_direct": 4.64337,
       "median_cv_fh": 4.086907,
-      "median_cv_hb": 3.940086,
+      "median_cv_hb": 3.943447,
       "cv_over_10_direct": 59,
       "cv_over_10_fh": 0,
       "cv_over_10_hb": 0,
       "saipe_gap_direct": 3.306396,
       "saipe_gap_fh": 2.483973,
-      "saipe_gap_hb": 2.472562,
+      "saipe_gap_hb": 2.489109,
       "median_gamma": 0.773813
     },
     {
@@ -53,13 +53,13 @@
       "counties": 712,
       "median_cv_direct": 2.417865,
       "median_cv_fh": 2.327647,
-      "median_cv_hb": 2.292678,
+      "median_cv_hb": 2.293331,
       "cv_over_10_direct": 0,
       "cv_over_10_fh": 0,
       "cv_over_10_hb": 0,
       "saipe_gap_direct": 1.648249,
       "saipe_gap_fh": 1.465787,
-      "saipe_gap_hb": 1.524132,
+      "saipe_gap_hb": 1.524274,
       "median_gamma": 0.926565
     },
     {
@@ -67,13 +67,13 @@
       "counties": 287,
       "median_cv_direct": 1.15345,
       "median_cv_fh": 1.143232,
-      "median_cv_hb": 1.13638,
+      "median_cv_hb": 1.136655,
       "cv_over_10_direct": 0,
       "cv_over_10_fh": 0,
       "cv_over_10_hb": 0,
       "saipe_gap_direct": 0.967471,
       "saipe_gap_fh": 0.940582,
-      "saipe_gap_hb": 0.995215,
+      "saipe_gap_hb": 0.99631,
       "median_gamma": 0.982283
     }
   ],
