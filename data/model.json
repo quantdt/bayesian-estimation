@@ -1,0 +1,82 @@
+{
+  "period": [2020, 2024],
+  "counties_modeled": 3143,
+  "counties_synthetic": 1,
+  "excluded": [
+    {
+      "fips": "15005",
+      "county": "Kalawao County",
+      "state": "HI"
+    }
+  ],
+  "covariates": ["unemployment_rate", "log_avg_pay", "log_emp_per_capita", "log_population", "log_median_agi"],
+  "fh": {
+    "sigma2_u": 0.00737626359568113,
+    "sigma2_u_no_covariates": 0.0567273216529867,
+    "variance_explained": 0.869969824403074,
+    "coefficients": {
+      "Intercept": {
+        "beta": 11.0951406176405,
+        "std.error": 0.00180562621928573,
+        "tvalue": 6144.76047098469,
+        "pvalue": 0
+      },
+      "log_avg_pay": {
+        "beta": 0.0186077750936034,
+        "std.error": 0.00293235964933874,
+        "tvalue": 6.34566605695845,
+        "pvalue": 2.21465166558747e-10
+      },
+      "log_emp_per_capita": {
+        "beta": -0.0155103400785756,
+        "std.error": 0.00228011398377524,
+        "tvalue": -6.80244066259125,
+        "pvalue": 1.02861388953461e-11
+      },
+      "log_median_agi": {
+        "beta": 0.19812017169816,
+        "std.error": 0.00248495956139545,
+        "tvalue": 79.727724658386,
+        "pvalue": 0
+      },
+      "log_population": {
+        "beta": 0.0475426776818723,
+        "std.error": 0.00224737341355584,
+        "tvalue": 21.154774455861,
+        "pvalue": 2.49379070554354e-99
+      },
+      "unemployment_rate": {
+        "beta": -0.00666927473036442,
+        "std.error": 0.00213993777731617,
+        "tvalue": -3.1165741364353,
+        "pvalue": 0.00182965669327626
+      }
+    },
+    "method": "REML, log scale, Prasad-Rao MSE, crude bias-corrected back-transformation"
+  },
+  "hb": {
+    "sd_state": 0.0583227740922257,
+    "sd_county": 0.073493212709549,
+    "coefficients": {
+      "Intercept": 11.1046508603783,
+      "unemployment_rate": -0.0146258418524112,
+      "log_avg_pay": 0.012225208309836,
+      "log_emp_per_capita": -0.0177347874485765,
+      "log_population": 0.0523086135962681,
+      "log_median_agi": 0.192286728904719
+    },
+    "max_rhat": 1.00348724320987,
+    "min_ess_bulk": 912.166259518191,
+    "min_ess_tail": 1890.80994664467,
+    "divergent": 0,
+    "draws": 4000,
+    "priors": "b ~ normal(0, 0.5) on scaled covariates; Intercept ~ student_t(3, 11, 2.5); sd_state, tau ~ exponential(5)"
+  },
+  "r_version": "R version 4.6.0 (2026-04-24 ucrt)",
+  "packages": {
+    "sae": "1.4",
+    "brms": "2.24.1",
+    "rstan": "2.39.1"
+  },
+  "fitted_utc": "2026-12-29T00:50:24Z"
+}

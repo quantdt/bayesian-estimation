@@ -1,0 +1,82 @@
+---
+pagetitle: "Data"
+description: "Download the county estimates and the model inputs, and see the data sources and how to run the analysis again."
+---
+
+```{r}
+source("R/setup.R")
+```
+
+```{r}
+div(class = "hero",
+  tags$p(class = "eyebrow", "Data"),
+  tags$h1("Downloads and sources"),
+  tags$p(class = "lead", sprintf(
+    "The data load ran on %s. The models ran on %s. The site reads only these stored files.",
+    substr(inputs_meta$loaded_utc, 1, 10), substr(model$fitted_utc, 1, 10))))
+```
+
+::: {.panel-tabset}
+
+## Downloads
+
+```{r}
+files <- data.frame(
+  File = c("estimates.csv", "inputs.csv", "model.json", "check.json"),
+  Contents = c("One row for each county: the ACS estimate, the Fay-Herriot and hierarchical Bayes estimates, their errors and SAIPE.",
+               "One row for each county: the ACS estimate, the covariates and SAIPE, before the models.",
+               "The model settings and results: coefficients, variances and sampler checks.",
+               "The precision and the check against SAIPE, for all counties and by county size."),
+  Size = sapply(c("estimates.csv", "inputs.csv", "model.json", "check.json"),
+                function(f) sprintf("%.0f kB", file.size(file.path(data_dir, f)) / 1024))
+)
+files$File <- lapply(files$File, function(f) tags$a(href = paste0("downloads/", f), f))
+html_table(files, caption = "Files")
+```
+
+The CSV files use the five-digit county FIPS code as the key. Money values are in the dollars of `r inputs_meta$period[2]`.
+
+## Sources
+
+```{r}
+html_table(
+  data.frame(
+    Source = c("American Community Survey 5-year, table B19013 and B01003", "SAIPE",
+               "Local Area Unemployment Statistics (LAUS)", "Quarterly Census of Employment and Wages (QCEW)",
+               "IRS Statistics of Income, county data", "Cartographic boundary files (TIGER/Line)"),
+    Publisher = c("U.S. Census Bureau", "U.S. Census Bureau", "U.S. Bureau of Labor Statistics",
+                  "U.S. Bureau of Labor Statistics", "Internal Revenue Service", "U.S. Census Bureau"),
+    `Used for` = c("Direct estimates, margins of error and population", "Check only",
+                   "Covariate", "Covariates", "Covariate", "Maps"),
+    check.names = FALSE
+  ),
+  caption = "Data sources"
+)
+```
+
+- ACS: [Census Data API](https://www.census.gov/data/developers/data-sets/acs-5year.html)
+- SAIPE: [SAIPE API](https://www.census.gov/data/developers/data-sets/Poverty-Statistics.html)
+- LAUS: [BLS Public Data API](https://www.bls.gov/developers/)
+- QCEW: [QCEW open data](https://www.bls.gov/cew/additional-resources/open-data/)
+- IRS: [SOI county data](https://www.irs.gov/statistics/soi-tax-stats-county-data)
+- Maps: [cartographic boundary files](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html)
+
+This product uses the Census Bureau Data API but is not endorsed or certified by the Census Bureau. BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.
+
+## Run it again
+
+The code is in the public repository [quantdt/bayesian-estimation](https://github.com/quantdt/bayesian-estimation). A GitHub Actions workflow runs the data load and the models one time each year, after the new ACS 5-year release. Only that job gets the API keys. The site build uses only the stored files.
+
+1. Get a Census API key and a BLS API key. Put them in `.env` as `CENSUS_API_KEY` and `BLS_API_KEY`.
+2. Install the Python packages: `pip install -r requirements.txt`.
+3. Load the data: `python -m load.inputs --out data`.
+4. Install the R packages: `Rscript model/install.R`.
+5. Fit the models: `Rscript model/fit.R data`, then `Rscript model/check.R data`.
+6. Build the site: `bash site/build.sh`.
+
+```{r}
+tags$p(class = "fine-print", sprintf("Software of the last model run: %s, sae %s, brms %s, rstan %s.",
+  model$r_version, model$packages$sae, model$packages$brms, model$packages$rstan))
+```
+
+:::

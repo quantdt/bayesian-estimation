@@ -1,0 +1,27 @@
+{
+  "acs_year": 2024,
+  "period": [
+    2020,
+    2024
+  ],
+  "counties": 3144,
+  "missing": {
+    "direct": 1,
+    "direct_moe": 1,
+    "unemployment_rate": 1,
+    "avg_pay": 1,
+    "median_agi": 1,
+    "saipe_mean": 1
+  },
+  "top_coded": 0,
+  "irs_years": [
+    2020,
+    2021,
+    2022,
+    2023
+  ],
+  "laus_messages": [
+    "Series does not exist for Series LAUCN150050000000003"
+  ],
+  "loaded_utc": "2026-12-29T00:09:48Z"
+}

@@ -1,0 +1,91 @@
+---
+pagetitle: "Counties"
+description: "The median household income of each U.S. county: the ACS estimate, the Fay-Herriot estimate and the hierarchical Bayes estimate, with their errors."
+---
+
+```{r}
+source("R/setup.R")
+state_names <- c(AL = "Alabama", AK = "Alaska", AZ = "Arizona", AR = "Arkansas", CA = "California",
+  CO = "Colorado", CT = "Connecticut", DE = "Delaware", DC = "District of Columbia", FL = "Florida",
+  GA = "Georgia", HI = "Hawaii", ID = "Idaho", IL = "Illinois", IN = "Indiana", IA = "Iowa",
+  KS = "Kansas", KY = "Kentucky", LA = "Louisiana", ME = "Maine", MD = "Maryland",
+  MA = "Massachusetts", MI = "Michigan", MN = "Minnesota", MS = "Mississippi", MO = "Missouri",
+  MT = "Montana", NE = "Nebraska", NV = "Nevada", NH = "New Hampshire", NJ = "New Jersey",
+  NM = "New Mexico", NY = "New York", NC = "North Carolina", ND = "North Dakota", OH = "Ohio",
+  OK = "Oklahoma", OR = "Oregon", PA = "Pennsylvania", RI = "Rhode Island", SC = "South Carolina",
+  SD = "South Dakota", TN = "Tennessee", TX = "Texas", UT = "Utah", VT = "Vermont",
+  VA = "Virginia", WA = "Washington", WV = "West Virginia", WI = "Wisconsin", WY = "Wyoming")
+t <- est[order(est$state, est$county), ]
+```
+
+```{r}
+div(class = "hero",
+  tags$p(class = "eyebrow", "Counties"),
+  tags$h1("Estimates for each county"),
+  tags$p(class = "lead",
+    sprintf("Median household income, %s, in the dollars of %d. Select a state to show its counties.",
+            period, inputs_meta$period[2])))
+```
+
+```{r}
+div(class = "card-box",
+  div(class = "toolbar", id = "countytools", hidden = NA,
+    div(tags$label(`for` = "stateselect", "State"),
+        tags$select(id = "stateselect",
+                    lapply(names(state_names), function(s) tags$option(value = s, state_names[[s]])))),
+    div(tags$label(`for` = "countyfilter", "County name contains"),
+        tags$input(id = "countyfilter", type = "search", autocomplete = "off")),
+    tags$p(id = "countycount", class = "fine-print", role = "status", `aria-live` = "polite")
+  ),
+  html_table(
+    setNames(data.frame(
+      paste0(t$county, ", ", t$state),
+      comma(t$population),
+      ifelse(is.na(t$direct), "No ACS estimate", paste0(dollars(t$direct), " \u00b1", dollars(t$direct_moe))),
+      dollars(t$fh),
+      dollars(t$hb),
+      paste0(dollars(t$hb_lo90), "\u2013", dollars(t$hb_hi90)),
+      pct(100 * t$direct_cv),
+      pct(100 * t$hb_cv),
+      dollars(t$saipe_mean)
+    ), c("County", "Population", "ACS estimate (\u00b1 margin of error)", "Fay-Herriot",
+         "Hierarchical Bayes", "Bayes 90% interval", "ACS CV", "Bayes CV", "SAIPE (mean of 5 years)")),
+    caption = sprintf("Median household income by county, %s", period),
+    row_attrs = lapply(t$state, function(s) list(`data-state` = s)),
+    id = "countytable"
+  ),
+  tags$p(class = "fine-print",
+    "CV is the coefficient of variation: the standard error divided by the estimate. ",
+    "The 90% interval holds the 5th to the 95th percentile of the posterior distribution. ",
+    "A county with no ACS estimate gets the synthetic estimate of the model, from its covariates only.")
+)
+```
+
+```{=html}
+<script>
+(function () {
+  var tools = document.getElementById("countytools");
+  var select = document.getElementById("stateselect");
+  var filter = document.getElementById("countyfilter");
+  var count = document.getElementById("countycount");
+  var rows = Array.prototype.slice.call(document.querySelectorAll("#countytable tbody tr"));
+  if (!tools || !select || !rows.length) return;
+  tools.hidden = false;
+  var wanted = new URLSearchParams(window.location.search).get("state");
+  select.value = (wanted && select.querySelector('option[value="' + wanted.toUpperCase() + '"]')) ? wanted.toUpperCase() : "VA";
+  function update() {
+    var state = select.value, text = filter.value.trim().toLowerCase(), shown = 0;
+    rows.forEach(function (row) {
+      var ok = row.getAttribute("data-state") === state &&
+        (!text || row.firstElementChild.textContent.toLowerCase().indexOf(text) !== -1);
+      row.hidden = !ok;
+      if (ok) shown += 1;
+    });
+    count.textContent = shown + (shown === 1 ? " county shown." : " counties shown.");
+  }
+  select.addEventListener("change", update);
+  filter.addEventListener("input", update);
+  update();
+})();
+</script>
+```

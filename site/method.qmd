@@ -1,0 +1,155 @@
+---
+pagetitle: "Method"
+description: "How the Fay-Herriot and hierarchical Bayes models make the county estimates, which covariates they use, and how the check against SAIPE works."
+---
+
+```{r}
+source("R/setup.R")
+irs_years <- inputs_meta$irs_years
+```
+
+```{r}
+div(class = "hero",
+  tags$p(class = "eyebrow", "Method"),
+  tags$h1("How the estimates are made"),
+  tags$p(class = "lead",
+    "Two area-level models. Each model combines the ACS estimate of a county with a prediction from administrative data.",
+    "The weight of the ACS estimate is large when its sample is large, and small when its sample is small."))
+```
+
+::: {.panel-tabset}
+
+## The problem
+
+The ACS 5-year release gives the median household income of each county, $\hat{Y}_i$, with a margin of error at the 90% level. The standard error is the margin of error divided by 1.645. The coefficient of variation (CV) is the standard error divided by the estimate.
+
+```{r}
+small <- check$by_size[check$by_size$group == "Under 10,000", ]
+tags$p(sprintf(
+  "In %s, the median CV of all counties is %s. In the %s counties with fewer than 10,000 people, the median CV is %s, and %s counties have a CV of more than 10%%.",
+  period, pct(check$overall$median_cv_direct), comma(small$counties), pct(small$median_cv_direct),
+  comma(check$overall$cv_over_10_direct)))
+```
+
+A small-area model uses data that has no sampling error, for example tax records, to predict each county. Then it combines the prediction with the ACS estimate.
+
+## Fay-Herriot model
+
+The models use the log of the estimate, because income is skewed and the error is approximately proportional to the income. For county $i$:
+
+$$
+y_i = \log \hat{Y}_i = \theta_i + e_i, \qquad e_i \sim N(0, \psi_i), \qquad \psi_i = \left(\frac{SE_i}{\hat{Y}_i}\right)^2
+$$
+
+$$
+\theta_i = x_i^\top \beta + u_i, \qquad u_i \sim N(0, \sigma_u^2)
+$$
+
+The sampling variance $\psi_i$ is known from the margin of error. The estimate of $\theta_i$ is the empirical best linear unbiased predictor (EBLUP):
+
+$$
+\tilde{\theta}_i = \gamma_i \, y_i + (1 - \gamma_i)\, x_i^\top \hat{\beta}, \qquad \gamma_i = \frac{\hat{\sigma}_u^2}{\hat{\sigma}_u^2 + \psi_i}
+$$
+
+- The R package `sae` (function `mseFH`) estimates $\sigma_u^2$ by restricted maximum likelihood (REML).
+- The mean squared error (MSE) is the Prasad-Rao estimate.
+- The county estimate is $\exp(\tilde{\theta}_i + \mathrm{MSE}_i / 2)$. This is the crude bias correction of Rao and Molina (2015).
+
+```{r}
+tags$p(sprintf(
+  "Result: the variance of the county effects is %s on the log scale. The covariates explain %s of the variance of the county effects. For the median county, the weight of the ACS estimate is %s.",
+  formatC(model$fh$sigma2_u, format = "f", digits = 5), pct(100 * model$fh$variance_explained),
+  formatC(check$overall$median_gamma, format = "f", digits = 2)))
+```
+
+## Hierarchical Bayes
+
+The Bayes model has the same sampling model, and it adds an effect for each state:
+
+$$
+y_i \sim N(\theta_i, \psi_i), \qquad \theta_i = \alpha + x_i^\top \beta + v_{s[i]} + u_i
+$$
+
+$$
+v_s \sim N(0, \tau_s^2), \qquad u_i \sim N(0, \tau_c^2)
+$$
+
+- Priors: $\beta \sim N(0, 0.5^2)$ for the centered and scaled covariates, $\alpha \sim t_3(11, 2.5)$, and $\tau_s, \tau_c \sim \mathrm{Exponential}(5)$.
+- The R package `brms` fits the model in Stan. Stan samples the model with the county effects integrated out: $y_i \sim N(\mu_i, \psi_i + \tau_c^2)$, with $\mu_i = \alpha + x_i^\top \beta + v_{s[i]}$. So Stan samples approximately 60 parameters, not 3,200.
+- For each posterior draw, $\theta_i$ then comes from its exact conditional distribution:
+
+$$
+\theta_i \mid y_i, \mu_i, \tau_c \sim N\!\left(g_i\, y_i + (1 - g_i)\, \mu_i,\ g_i\, \psi_i\right), \qquad g_i = \frac{\tau_c^2}{\tau_c^2 + \psi_i}
+$$
+
+- The sampler runs 4 chains, each with 1,000 warm-up draws and 3,000 draws. It keeps each third draw, so the result has 4,000 draws.
+- The county estimate is the posterior median of $\exp(\theta_i)$. The 90% interval is from the 5th to the 95th posterior percentile.
+- A county with no ACS estimate gets a new county effect, drawn from $N(0, \tau_c^2)$.
+
+```{r}
+ratio <- est$hb / est$fh
+far <- est[abs(ratio - 1) > 0.05, ]
+far_states <- sort(table(far$state), decreasing = TRUE)
+tags$p(sprintf(
+  "The two models agree closely: for the median county, the difference is %s. The difference is more than 5%% in %s counties, most of them in %s (%s). In these counties the sample is small, and the state effect moves the Bayes estimate. The Fay-Herriot model has no state effect.",
+  pct(100 * median(abs(ratio - 1)), 2), comma(nrow(far)),
+  if (length(far_states)) names(far_states)[1] else "no state", if (length(far_states)) comma(far_states[[1]]) else "0"))
+```
+
+```{r}
+tags$p(sprintf(
+  "Result: the typical county effect is %s and the typical state effect is %s, on the log scale. The largest R-hat is %s, and the sampler had %s divergent transitions.",
+  formatC(model$hb$sd_county, format = "f", digits = 3), formatC(model$hb$sd_state, format = "f", digits = 3),
+  formatC(model$hb$max_rhat, format = "f", digits = 3), comma(model$hb$divergent)))
+```
+
+## Covariates
+
+```{r}
+html_table(
+  data.frame(
+    Covariate = c("Median adjusted gross income, log", "Average annual pay, log", "Jobs for each resident, log",
+                  "Unemployment rate", "Population, log"),
+    Source = c("IRS Statistics of Income, county data", "BLS Quarterly Census of Employment and Wages (QCEW)",
+               "QCEW employment divided by the ACS population", "BLS Local Area Unemployment Statistics (LAUS)",
+               "ACS 5-year (controlled to the Census Bureau's population estimates)"),
+    Years = c(sprintf("%d\u2013%d (mean)", min(irs_years), max(irs_years)), sprintf("%s (mean)", period),
+              sprintf("%s (mean)", period), sprintf("%s (mean of the annual averages)", period), period),
+    check.names = FALSE
+  ),
+  caption = "Covariates of both models"
+)
+```
+
+The covariates come from administrative records, so they have no sampling error at the county level. IRS publishes its county data approximately two years after the tax year. For this reason, the IRS years can end before the ACS period ends.
+
+The median adjusted gross income comes from the number of tax returns in eight classes of income. The median is a linear interpolation inside the class that holds the middle return.
+
+## Check against SAIPE
+
+The Census Bureau's Small Area Income and Poverty Estimates (SAIPE) program publishes its own model estimate of the median household income of each county. SAIPE uses the ACS 1-year values, IRS data and other administrative records. This check compares each estimate with SAIPE:
+
+1. Take the geometric mean of the SAIPE values of the five years of the ACS period.
+2. For each estimator, calculate the median of $\log(\text{estimate} / \text{SAIPE})$ over all counties. This removes one national ratio. The ratio occurs because SAIPE uses the dollars of each year. The ACS 5-year values use the dollars of the last year.
+3. For each county, take the absolute difference from that median, in percent.
+4. Report the median of these differences for each group of county size.
+
+SAIPE and these models both use IRS data, so the check is not fully independent. SAIPE is also an estimate, with its own error. A smaller difference shows that the two methods agree. It does not show which method is correct.
+
+## Limits
+
+- The ACS 5-year estimate is for a period of five years, not for one year.
+- The models assume that the sampling errors of the counties are independent, and that they are normal on the log scale.
+- The ACS margins of error are approximate. The models use them as the true sampling variances.
+- Connecticut changed from 8 counties to 9 planning regions in 2022. For the planning regions, QCEW has only the newest years.
+```{r}
+ex <- model$excluded
+syn <- est[est$synthetic, ]
+tags$ul(
+  if (length(ex) && NROW(ex)) tags$li(sprintf("%s, %s has no covariates, so it has no model estimate.", ex$county[1], ex$state[1])),
+  if (nrow(syn)) tags$li(sprintf("%s has no ACS estimate. Its value is the synthetic estimate of the models, from its covariates only.",
+                                 paste(paste0(syn$county, ", ", syn$state), collapse = "; ")))
+)
+```
+
+:::

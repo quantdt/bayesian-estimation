@@ -45,3 +45,12 @@ desktop.ini
 .vscode/
 .idea/
 *~
+
+# Showcase 4: built site, Quarto files and local copies
+_site/
+site/downloads/
+site/.quarto/
+site/*_files/
+.quarto/
+.Rhistory
+raw/

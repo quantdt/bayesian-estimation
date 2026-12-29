@@ -1,0 +1,59 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - index.qmd
+    - counties.qmd
+    - method.qmd
+    - data.qmd
+  resources:
+    - fonts/*.woff2
+    - downloads/*
+
+website:
+  title: "County Income Estimates"
+  announcement:
+    content: "Quantitative Data Technologies (QDT) made this demonstration with public data. This site is not a website of the United States government."
+    type: light
+    position: above-navbar
+    dismissable: false
+    icon: info-circle
+  site-url: https://quantdt.github.io/bayesian-estimation/
+  repo-url: https://github.com/quantdt/bayesian-estimation
+  navbar:
+    left:
+      - href: index.qmd
+        text: Overview
+      - href: counties.qmd
+        text: Counties
+      - href: method.qmd
+        text: Method
+      - href: data.qmd
+        text: Data
+    right:
+      - href: https://github.com/quantdt/bayesian-estimation
+        text: Source code
+  page-footer:
+    left: >-
+      Built by Quantitative Data Technologies (QDT) with public Census Bureau,
+      BLS and IRS data. Not affiliated with or endorsed by the U.S. Census
+      Bureau, the U.S. Bureau of Labor Statistics or the Internal Revenue Service.
+    right: "[quantdt.com](https://www.quantdt.com)"
+
+format:
+  html:
+    theme: [cosmo, theme.scss]
+    lang: en
+    page-layout: full
+    toc: false
+    anchor-sections: false
+    smooth-scroll: false
+    link-external-newwindow: false
+    fig-dpi: 192
+    fig-format: png
+    html-math-method: mathjax
+
+execute:
+  echo: false
+  warning: false
+  message: false

@@ -1,0 +1,176 @@
+---
+pagetitle: "Overview"
+description: "Small-area estimates of the median household income of each U.S. county, from two models: Fay-Herriot and hierarchical Bayes."
+---
+
+```{r}
+source("R/setup.R")
+o <- check$overall
+small <- check$by_size[check$by_size$group == "Under 10,000", ]
+```
+
+```{r}
+div(class = "hero",
+  tags$p(class = "eyebrow", "Bayesian small-area estimation"),
+  tags$h1("Median household income for each U.S. county, with less error"),
+  tags$p(class = "lead",
+    "The American Community Survey (ACS) gives an estimate for each county, but in a small county",
+    "its margin of error is large. Two small-area models add administrative data to the ACS,",
+    "and make each estimate more precise."),
+  tags$ul(class = "facts",
+    tags$li(tags$strong(comma(nrow(est))), " counties"),
+    tags$li(tags$strong(period), " ACS 5-year"),
+    tags$li(tags$strong("2"), " models: Fay-Herriot and hierarchical Bayes"))
+)
+```
+
+```{r}
+tags$ul(class = "stats", `aria-label` = "Key figures",
+  stat("Typical error (CV)", pct(o$median_cv_hb), from = pct(o$median_cv_direct),
+       note = "Median coefficient of variation (CV) of all counties: ACS, then the Bayes model."),
+  stat("Counties with a CV of more than 10%", comma(o$cv_over_10_hb), from = comma(o$cv_over_10_direct),
+       note = "Number of counties: ACS, then the Bayes model."),
+  stat("Typical error in the smallest counties", pct(small$median_cv_hb), from = pct(small$median_cv_direct),
+       note = sprintf("Median CV of the %s counties with fewer than 10,000 people.", comma(small$counties))),
+  stat("Difference from SAIPE, smallest counties", pct(small$saipe_gap_hb), from = pct(small$saipe_gap_direct),
+       note = "Median difference from the Census Bureau's own model (SAIPE): ACS, then the Bayes model.")
+)
+```
+
+::: {.panel-tabset}
+
+## Estimates
+
+```{r}
+#| fig-width: 10
+#| fig-height: 6.2
+#| fig-alt: !expr sprintf("Map of the United States. It shows the median household income of each county from the hierarchical Bayes model, %s, in six classes from under $50,000 to $100,000 or more. Income is highest near large cities in the Northeast, around Washington, DC, and on the West Coast. Income is lowest in the South and in Appalachia.", period)
+county_map(est$hb, c(0, 50e3, 60e3, 70e3, 85e3, 100e3, Inf),
+           c("Under $50k", "$50k\u2013$60k", "$60k\u2013$70k", "$70k\u2013$85k", "$85k\u2013$100k", "$100k or more"),
+           sprintf("Median household income, %s (hierarchical Bayes)", period))
+```
+
+[The **Counties** page](counties.qmd) gives the values of each county in a table, with the ACS estimate and the 90% interval.
+
+## Error reduction
+
+```{r}
+gain <- 100 * (1 - est$hb_cv / est$direct_cv)
+gain[est$synthetic] <- NA
+```
+
+```{r}
+#| fig-width: 10
+#| fig-height: 6.2
+#| fig-alt: !expr sprintf("Map of the United States. It shows the decrease in the coefficient of variation of each county, from the ACS estimate to the hierarchical Bayes estimate, in five classes from under 10%% to 60%% or more. The decrease is largest in rural counties of the Great Plains, the Mountain West and Alaska, where the ACS samples are small. The median decrease is %s.", pct(median(gain, na.rm = TRUE), 0))
+county_map(gain, c(-Inf, 10, 25, 40, 60, Inf),
+           c("Under 10%", "10%\u201325%", "25%\u201340%", "40%\u201360%", "60% or more"),
+           "Decrease in the CV, from the ACS to the Bayes model", na_label = "No ACS estimate")
+```
+
+A large decrease shows a county where the ACS sample is small. In these counties, the model uses the covariates more and the ACS estimate less.
+
+## Error and county size
+
+```{r}
+#| fig-width: 10
+#| fig-height: 5.2
+#| fig-alt: !expr sprintf("Scatter chart of the coefficient of variation against the county population, on a log scale. The ACS values (gray) increase steeply as the population decreases, to more than 20%% in the smallest counties. The hierarchical Bayes values (blue) stay low for all sizes. The median CV is %s for the ACS and %s for the model.", pct(o$median_cv_direct), pct(o$median_cv_hb))
+pts <- rbind(
+  data.frame(population = est$population, cv = 100 * est$direct_cv, source = "ACS 5-year"),
+  data.frame(population = est$population[!est$synthetic], cv = 100 * est$hb_cv[!est$synthetic],
+             source = "Hierarchical Bayes")
+)
+pts <- pts[is.finite(pts$cv), ]
+ggplot(pts, aes(population, cv, colour = source)) +
+  geom_point(alpha = 0.35, size = 0.9) +
+  scale_x_log10(labels = scales::label_comma(), breaks = c(1e3, 1e4, 1e5, 1e6, 1e7)) +
+  scale_y_continuous(labels = function(x) paste0(x, "%"), limits = c(0, NA)) +
+  scale_colour_manual(values = c("ACS 5-year" = "#71767a", "Hierarchical Bayes" = "#005ea2"), name = NULL) +
+  guides(colour = guide_legend(override.aes = list(alpha = 1, size = 3))) +
+  labs(x = "County population (log scale)", y = "Coefficient of variation") +
+  theme_qdt()
+```
+
+## Check against SAIPE
+
+```{r}
+bs <- check$by_size
+long <- rbind(
+  data.frame(group = bs$group, est = "ACS 5-year", gap = bs$saipe_gap_direct),
+  data.frame(group = bs$group, est = "Fay-Herriot", gap = bs$saipe_gap_fh),
+  data.frame(group = bs$group, est = "Hierarchical Bayes", gap = bs$saipe_gap_hb)
+)
+long$group <- factor(long$group, levels = bs$group)
+```
+
+::: {.two-col}
+
+```{r}
+#| fig-width: 7
+#| fig-height: 4.6
+#| fig-alt: !expr sprintf("Bar chart of the median difference from SAIPE for four groups of county size. In the counties with fewer than 10,000 people, the difference is %s for the ACS, %s for Fay-Herriot and %s for hierarchical Bayes. The difference becomes smaller as the counties become larger. The table next to the chart gives all the values.", pct(small$saipe_gap_direct), pct(small$saipe_gap_fh), pct(small$saipe_gap_hb))
+ggplot(long, aes(group, gap, fill = est)) +
+  geom_col(position = position_dodge(width = 0.8), width = 0.75) +
+  scale_fill_manual(values = c("ACS 5-year" = "#a9aeb1", "Fay-Herriot" = "#73b3e7", "Hierarchical Bayes" = "#1a4480"), name = NULL) +
+  scale_y_continuous(labels = function(x) paste0(x, "%"), expand = expansion(mult = c(0, 0.05))) +
+  labs(x = "County population", y = "Median difference from SAIPE") +
+  theme_qdt()
+```
+
+```{r}
+html_table(
+  data.frame(
+    `County population` = bs$group, Counties = comma(bs$counties),
+    ACS = pct(bs$saipe_gap_direct), `Fay-Herriot` = pct(bs$saipe_gap_fh),
+    `Hierarchical Bayes` = pct(bs$saipe_gap_hb), check.names = FALSE
+  ),
+  caption = "Median difference from SAIPE, by county size"
+)
+```
+
+:::
+
+SAIPE is the Census Bureau's own small-area model. It uses the ACS 1-year values, IRS data and other administrative records. The model estimates are nearer to SAIPE than the ACS estimates, and the gain is largest in small counties. SAIPE and these models both use IRS data, so this check is not fully independent. [The **Method** page](method.qmd#check-against-saipe) tells how the check works.
+
+## Model
+
+```{r}
+cf <- model$fh$coefficients
+labels <- c(Intercept = "Intercept", unemployment_rate = "Unemployment rate (LAUS)",
+            log_avg_pay = "Average annual pay, log (QCEW)", log_emp_per_capita = "Jobs for each resident, log (QCEW and ACS)",
+            log_population = "Population, log (ACS)", log_median_agi = "Median adjusted gross income, log (IRS)")
+rows <- names(labels)
+coef_df <- data.frame(
+  Covariate = unname(labels[rows]),
+  Coefficient = formatC(sapply(rows, function(r) cf[[r]]$beta), format = "f", digits = 4),
+  `Standard error` = formatC(sapply(rows, function(r) cf[[r]]$std.error), format = "f", digits = 4),
+  check.names = FALSE
+)
+```
+
+::: {.two-col}
+
+```{r}
+html_table(coef_df, caption = "Fay-Herriot coefficients (log scale, covariates centered and scaled)")
+```
+
+```{r}
+div(class = "card-box",
+  tags$p(tags$strong("Variance of the county effects that the covariates explain: "),
+         pct(100 * model$fh$variance_explained)),
+  tags$p(tags$strong("Bayes model, typical county effect (standard deviation, log scale): "),
+         formatC(model$hb$sd_county, format = "f", digits = 3)),
+  tags$p(tags$strong("Bayes model, typical state effect: "),
+         formatC(model$hb$sd_state, format = "f", digits = 3)),
+  tags$p(tags$strong("Sampler checks: "),
+         sprintf("largest R-hat %s, %s divergent transitions, %s draws.",
+                 formatC(model$hb$max_rhat, format = "f", digits = 3), comma(model$hb$divergent), comma(model$hb$draws))),
+  tags$p(class = "fine-print",
+         "The median adjusted gross income from IRS data is the strongest covariate. The Census Bureau's SAIPE model also uses IRS data.")
+)
+```
+
+:::
+
+:::

@@ -1,0 +1,96 @@
+/*-- scss:defaults --*/
+// The look of the other QDT demos (County Trends, the USGS migration and the
+// streamflow site): USWDS 3 colors, the Public Sans font, a dark blue band
+// at the top, and white cards on a light gray page. Each text color meets
+// the WCAG 2.1 AA contrast ratio on its background.
+
+$ink: #1b1b1b;
+$base-dark: #565c65;
+$base-lighter: #dfe1e2;
+$base-lightest: #f0f0f0;
+$primary-uswds: #005ea2;
+$primary-dark: #1a4480;
+$primary-darker: #162e51;
+$blue-10: #d9e8f6;
+$good: #008817;
+
+$font-family-sans-serif: "Public Sans", "Helvetica Neue", Helvetica, Roboto, Arial, sans-serif;
+$body-color: $ink;
+$body-bg: $base-lightest;
+$primary: $primary-uswds;
+$link-color: $primary-uswds;
+$navbar-bg: $primary-darker;
+$navbar-fg: #ffffff;
+$navbar-hl: #ffffff;
+$footer-bg: $primary-darker;
+$footer-fg: #ffffff;
+$border-radius: 0.25rem;
+$headings-font-weight: 700;
+$h1-font-size: 2.25rem;
+$h2-font-size: 1.5rem;
+$h3-font-size: 1.2rem;
+
+/*-- scss:rules --*/
+@font-face { font-family: "Public Sans"; src: url("fonts/PublicSans-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Public Sans"; src: url("fonts/PublicSans-Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Public Sans"; src: url("fonts/PublicSans-SemiBold.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Public Sans"; src: url("fonts/PublicSans-Bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+
+body { line-height: 1.55; }
+a:visited { color: #54278f; }
+:focus-visible { outline: 0.25rem solid #2491ff; outline-offset: 0; }
+
+// The notice above the navigation bar, as on the other demos.
+#quarto-announcement { font-size: 0.85rem; }
+#quarto-announcement.alert-light { background: $base-lighter; color: $ink; }
+
+.navbar { padding-top: 0.6rem; padding-bottom: 0.6rem; }
+.navbar .navbar-brand { font-weight: 700; }
+.navbar .nav-link { color: #ffffff; font-weight: 600; }
+.navbar .nav-link.active { text-decoration: underline; text-underline-offset: 0.35rem; }
+
+// The dark blue band at the top of each page.
+.hero { background: $primary-darker; color: #ffffff; margin: 0.5rem 0 1.25rem; padding: 1.5rem 1.5rem 1.6rem; border-radius: 0.5rem; }
+.hero .eyebrow { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.85rem; font-weight: 700; color: $blue-10; margin: 0 0 0.4rem; }
+.hero h1 { color: #ffffff; margin: 0 0 0.5rem; font-size: 2rem; line-height: 1.15; }
+.hero p.lead { color: #ffffff; max-width: 56rem; font-size: 1.05rem; margin: 0; }
+.hero a { color: #ffffff; text-decoration: underline; }
+.hero .facts { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; margin: 1rem 0 0; padding: 0; list-style: none; color: $blue-10; }
+.hero .facts strong { color: #ffffff; font-size: 1.15rem; }
+
+// Key figures.
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; margin: 0 0 1.25rem; padding: 0; list-style: none; }
+.stat { background: #ffffff; border-top: 0.25rem solid $primary-uswds; border-radius: 0.5rem; padding: 1rem 1.1rem; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+.stat .stat-label { font-size: 0.9rem; font-weight: 700; color: $base-dark; margin: 0 0 0.25rem; }
+.stat .stat-value { font-size: 1.85rem; font-weight: 700; line-height: 1.15; margin: 0; }
+.stat .stat-value .from { color: $base-dark; font-weight: 600; font-size: 1.25rem; }
+.stat .stat-note { font-size: 0.875rem; color: $base-dark; margin: 0.35rem 0 0; }
+
+// Cards and tabs.
+.card-box, .panel-tabset { background: #ffffff; border-radius: 0.5rem; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); padding: 1rem 1.25rem 1.25rem; margin-bottom: 1.5rem; }
+.panel-tabset .nav-tabs .nav-link { color: $primary-dark; font-weight: 600; }
+.panel-tabset .nav-tabs .nav-link.active { color: $ink; }
+.figure-note, .fine-print { color: $base-dark; font-size: 0.9rem; }
+.two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+@media (max-width: 62rem) { .two-col { grid-template-columns: 1fr; } }
+figure img, .quarto-figure img { max-width: 100%; height: auto; }
+
+// Tables.
+.table-wrap { overflow-x: auto; }
+table.data { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+table.data caption { caption-side: top; color: $ink; font-weight: 700; text-align: left; padding: 0 0 0.5rem; }
+table.data th, table.data td { border-bottom: 1px solid $base-lighter; padding: 0.4rem 0.6rem; text-align: right; vertical-align: top; }
+table.data th:first-child, table.data td:first-child { text-align: left; }
+table.data td { white-space: nowrap; }
+table.data caption { text-align: left; }
+table.data thead th { background: $base-lightest; color: $ink; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: end; margin: 0 0 1rem; }
+.toolbar label { display: block; font-weight: 700; margin-bottom: 0.25rem; }
+.toolbar select, .toolbar input { font: inherit; padding: 0.4rem 0.5rem; border: 1px solid $base-dark; border-radius: 0.25rem; min-width: 14rem; }
+
+.nav-footer { color: #ffffff; }
+.nav-footer a { color: #ffffff; }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+// Quarto wraps each R output in a box that can scroll sideways. The hero and the tiles fit, so they need no scroll bar.
+.cell-output-display:has(> .hero), .cell-output-display:has(> .stats) { overflow: visible; }

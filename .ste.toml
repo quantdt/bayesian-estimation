@@ -3,18 +3,31 @@
 # Files that the check does not read: glob patterns, relative to the root of
 # the repository. The check never reads LICENSE files.
 exclude = [
-  "tests/ste/fail.*", # Test input with planted errors. Delete in a showcase.
+  ".venv/**",
+  "site/fonts/**",
 ]
 
 # Technical names: the names of things in this repository's subject field.
 # The check accepts these names as they are, so the "-ing" check and the word
-# checks do not look at them. Add the names that your showcase uses, and use
-# each name the same way each time.
+# checks do not look at them. Use each name the same way each time.
 technical_names = [
+  "American Community Survey",
   "connecting words",
+  "Local Area Unemployment Statistics",
+  "planning region",
+  "planning regions",
   "private vulnerability reporting",
+  "Quarterly Census of Employment and Wages",
+  "sampling error",
+  "sampling errors",
+  "sampling model",
+  "sampling variance",
+  "sampling variances",
   "secret scanning",
   "settings",
+  "Small Area Income and Poverty Estimates",
+  "small-area estimation",
   "spelling",
+  "Statistics of Income",
   "writing rules",
 ]
