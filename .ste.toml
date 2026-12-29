@@ -13,6 +13,8 @@ exclude = [
 technical_names = [
   "American Community Survey",
   "connecting words",
+  "dynamic model averaging",
+  "forgetting factor",
   "Local Area Unemployment Statistics",
   "planning region",
   "planning regions",

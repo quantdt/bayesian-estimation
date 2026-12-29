@@ -10,6 +10,9 @@ cd "$(dirname "$0")"
 
 mkdir -p downloads
 cp ../data/estimates.csv ../data/inputs.csv ../data/model.json ../data/check.json downloads/
+cp ../data/nowcast/current.csv downloads/nowcast-current.csv
+cp ../data/nowcast/backtest.csv.gz downloads/nowcast-backtest.csv.gz
+cp ../data/nowcast/summary.json downloads/nowcast-summary.json
 
 "${QUARTO:-quarto}" render
 
@@ -23,3 +26,20 @@ mv _site ../_site
 # such as "Loving County" give warnings only.
 "${PYTHON:-python3}" ../.github/actions/ste-check/ste_check.py --config ../.ste.toml --format plain ../_site/*.html ../_site/state/*.html
 echo "Built $(find ../_site -name '*.html' | wc -l) pages, $(du -sh ../_site | cut -f1)"
+
+# QDT rule: a demo site has no links to its source code. The repository can
+# become private, and the site must still look complete.
+"${PYTHON:-python3}" - <<'PY'
+import pathlib, re, sys
+bad = []
+for page in pathlib.Path("../_site").rglob("*.html"):
+    text = page.read_text(encoding="utf-8")
+    # A link to GitHub, or a link with the text "Source code". (Quarto's own
+    # CSS has a comment with a GitHub address, which is not a link.)
+    if re.search(r"""href=["'][^"']*github\.com|>\s*source code\s*<""", text, re.IGNORECASE):
+        bad.append(str(page))
+if bad:
+    print("::error::Pages with a source code or GitHub link: " + ", ".join(bad))
+    sys.exit(1)
+print("No source code links")
+PY

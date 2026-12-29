@@ -17,7 +17,12 @@ on:
   push:
     branches: [main]
     paths:
-      - "load/**"
+      - "load/acs.py"
+      - "load/saipe.py"
+      - "load/laus.py"
+      - "load/qcew.py"
+      - "load/irs.py"
+      - "load/inputs.py"
       - "model/**"
       - "requirements.txt"
       - ".github/workflows/annual.yml"

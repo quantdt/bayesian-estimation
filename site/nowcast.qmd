@@ -1,0 +1,209 @@
+---
+pagetitle: "Unemployment nowcast"
+description: "A real-time nowcast of the unemployment rate of each county in Virginia, Maryland and the District of Columbia, before BLS publishes it, with a backtest on the data vintages of ALFRED."
+---
+
+```{r}
+source("R/setup.R")
+nc_dir <- file.path(data_dir, "nowcast")
+cur <- read.csv(file.path(nc_dir, "current.csv"), colClasses = c(fips = "character"))
+ns <- fromJSON(file.path(nc_dir, "summary.json"))
+model_names <- c(naive = "Last published value", seasonal = "Seasonal", national = "National rate",
+                 claims = "Unemployment claims", state_rate = "State rate", bma = "Model average (BMA)")
+month_name <- function(x) format(as.Date(paste0(x, "-01")), "%B %Y")
+day_name <- function(x) trimws(format(as.Date(x), "%B %e, %Y"))
+pts <- function(x) sprintf("%.2f", x)
+late <- ns$overall$late
+early <- ns$overall$early
+cur_month <- month_name(ns$current$month)
+```
+
+```{r}
+div(class = "hero",
+  tags$p(class = "eyebrow", "Real-time nowcast"),
+  tags$h1("Unemployment rate of each county, before BLS publishes it"),
+  tags$p(class = "lead",
+    "BLS publishes the unemployment rate of each county approximately five weeks after the month.",
+    "This nowcast gives an estimate earlier, from the data that BLS and the states publish first.",
+    "A Bayesian model average combines four models."),
+  tags$ul(class = "facts",
+    tags$li(tags$strong(comma(ns$counties)), " counties of Virginia, Maryland and DC"),
+    tags$li(tags$strong(cur_month), " current nowcast"),
+    tags$li(tags$strong(sprintf("%s\u2013%s", substr(ns$scored_months[1], 1, 4), substr(ns$scored_months[2], 1, 4))),
+            " backtest on real-time data"))
+)
+```
+
+```{r}
+tags$ul(class = "stats", `aria-label` = "Key figures",
+  stat("Current nowcast", cur_month,
+       note = sprintf("Made on %s, after BLS published the %s rates. BLS publishes the county rates later.",
+                      day_name(ns$current$nowcast_day), if (ns$current$horizon == "late") "state" else "national")),
+  stat("Typical error, late nowcast", paste(pts(late$bma$rmse), "points"), from = pts(late$naive$rmse),
+       note = "Root mean squared error, in percentage points: the last published value, then the model average."),
+  stat("Typical error, early nowcast", paste(pts(early$bma$rmse), "points"), from = pts(early$naive$rmse),
+       note = "Made when BLS publishes the national rate, approximately four weeks before the county rates."),
+  stat("Late nowcasts within 0.5 point", pct(100 * late$bma$within_half_point, 0),
+       from = pct(100 * late$naive$within_half_point, 0),
+       note = "Share of the nowcasts within 0.5 percentage point of the first published county rate.")
+)
+```
+
+::: {.panel-tabset}
+
+## Current nowcast
+
+```{r}
+layers <- map_layers()
+region <- layers$counties[layers$counties$STATEFP %in% c("11", "24", "51"), ]
+region_states <- layers$states[layers$states$STATEFP %in% c("11", "24", "51"), ]
+shapes <- merge(region, data.frame(GEOID = cur$fips, value = cur$bma), by = "GEOID", all.x = TRUE)
+labels <- c("Under 2.5%", "2.5%\u20133.5%", "3.5%\u20134.5%", "4.5%\u20135.5%", "5.5%\u20137%", "7% or more")
+shapes$bin <- cut(shapes$value, c(-Inf, 2.5, 3.5, 4.5, 5.5, 7, Inf), labels = labels, right = FALSE)
+hi <- cur[which.max(cur$bma), ]
+lo <- cur[which.min(cur$bma), ]
+```
+
+```{r}
+#| fig-width: 10
+#| fig-height: 5.4
+#| fig-alt: !expr sprintf("Map of Virginia, Maryland and the District of Columbia. It shows the nowcast of the unemployment rate of each county for %s, in six classes from under 2.5%% to 7%% or more. The highest nowcast is %s in %s, and the lowest is %s in %s. The Counties tab gives all the values.", cur_month, pct(hi$bma), hi$county, pct(lo$bma), lo$county)
+ggplot() +
+  geom_sf(data = shapes, aes(fill = bin), colour = "#ffffff", linewidth = 0.15) +
+  geom_sf(data = region_states, fill = NA, colour = "#1b1b1b", linewidth = 0.4) +
+  scale_fill_manual(values = setNames(blue_ramp, labels), na.value = "#a9aeb1", drop = FALSE,
+                    name = sprintf("Unemployment rate nowcast, %s (not seasonally adjusted)", cur_month),
+                    labels = function(x) ifelse(is.na(x), "No nowcast", x),
+                    guide = guide_legend(nrow = 1, title.position = "top")) +
+  coord_sf(datum = NA) +
+  theme_void(base_size = 13) +
+  theme(legend.position = "top", legend.justification = "left", legend.title = element_text(face = "bold"))
+```
+
+The rates are not seasonally adjusted, because BLS publishes the county rates only in this form. The **Counties** tab gives the nowcast of each county with its 90% interval.
+
+## Counties
+
+```{r}
+t <- cur[order(cur$state, cur$county), ]
+html_table(
+  setNames(data.frame(
+    t$county,
+    sprintf("%s (%s)", pct(t$naive), month_name(t$last_month)),
+    pct(t$bma),
+    sprintf("%s\u2013%s", pct(pmax(t$lo90, 0)), pct(t$hi90))
+  ), c("County", "Last published rate", sprintf("Nowcast, %s", cur_month), "90% interval")),
+  caption = sprintf("Unemployment rate nowcast by county, %s", cur_month)
+)
+```
+
+## Accuracy
+
+```{r}
+yr <- do.call(rbind, lapply(names(ns$by_year), function(y) {
+  do.call(rbind, lapply(names(ns$by_year[[y]]), function(h) {
+    v <- ns$by_year[[y]][[h]]
+    data.frame(year = as.integer(y), horizon = h, naive = v$naive, bma = v$bma)
+  }))
+}))
+long <- rbind(data.frame(year = yr$year, horizon = yr$horizon, est = "Last published value", rmse = yr$naive),
+              data.frame(year = yr$year, horizon = yr$horizon, est = "Model average (BMA)", rmse = yr$bma))
+long$horizon <- factor(ifelse(long$horizon == "early", "Early nowcast (national rate out)",
+                              "Late nowcast (state rate out)"),
+                       levels = c("Early nowcast (national rate out)", "Late nowcast (state rate out)"))
+y2020 <- yr[yr$year == 2020 & yr$horizon == "late", ]
+```
+
+::: {.two-col}
+
+```{r}
+#| fig-width: 7
+#| fig-height: 4.6
+#| fig-alt: !expr sprintf("Line chart of the root mean squared error of the nowcasts in each year from %s to %s, for the early and the late nowcast. In each year, the model average has a smaller error than the last published value. Both errors are largest in 2020, when the late error is %s points for the model average and %s points for the last published value. The table next to the chart gives the totals.", min(yr$year), max(yr$year), pts(y2020$bma), pts(y2020$naive))
+ggplot(long, aes(year, rmse, colour = est)) +
+  geom_line(linewidth = 0.9) + geom_point(size = 1.6) +
+  facet_wrap(~horizon, ncol = 1) +
+  scale_colour_manual(values = c("Last published value" = "#71767a", "Model average (BMA)" = "#005ea2"), name = NULL) +
+  scale_y_log10() +
+  labs(x = NULL, y = "Root mean squared error (points, log scale)") +
+  theme_qdt()
+```
+
+```{r}
+row_for <- function(k) {
+  f <- function(s) if (is.null(s[[k]])) "\u2014" else pts(s[[k]]$rmse)
+  data.frame(Model = model_names[[k]],
+             `Early, all` = f(ns$overall$early), `Early, without 2020–2021` = f(ns$excluding_2020_2021$early),
+             `Late, all` = f(ns$overall$late), `Late, without 2020–2021` = f(ns$excluding_2020_2021$late),
+             check.names = FALSE)
+}
+html_table(do.call(rbind, lapply(names(model_names), row_for)),
+           caption = "Root mean squared error, in percentage points")
+```
+
+:::
+
+```{r}
+tags$p(sprintf(
+  "The backtest has %s early and %s late nowcasts, for the months from %s to %s. Each nowcast uses only the data that existed on its day. The 90%% interval held the first published rate in %s of the early and %s of the late nowcasts.",
+  comma(early$nowcasts), comma(late$nowcasts), month_name(ns$scored_months[1]), month_name(ns$scored_months[2]),
+  pct(100 * early$coverage90, 0), pct(100 * late$coverage90, 0)))
+```
+
+In 2020, no model expected the sudden increase in unemployment. In the early nowcast for April 2020, the model average gave much weight to the claims model, and that model was far from the result. Without 2020 and 2021, the model average is almost as accurate as the best single model. It does not need to know in advance which model is best.
+
+## Model weights
+
+```{r}
+w <- ns$weights
+w <- w[w$state == "VA", ]
+wl <- do.call(rbind, lapply(c("seasonal", "national", "claims", "state_rate"), function(k)
+  data.frame(month = as.Date(paste0(w$month, "-01")), horizon = w$horizon, model = model_names[[k]],
+             weight = w[[paste0("w_", k)]])))
+wl$horizon <- factor(ifelse(wl$horizon == "early", "Early nowcast", "Late nowcast"),
+                     levels = c("Early nowcast", "Late nowcast"))
+wl$model <- factor(wl$model, levels = model_names[c("seasonal", "national", "claims", "state_rate")])
+late_now <- w[w$horizon == "late", ]
+late_now <- late_now[nrow(late_now), ]
+share_state <- mean(w$w_state_rate[w$horizon == "late"] > 0.5)
+share_early <- mean((w$w_national + w$w_claims)[w$horizon == "early"] > 0.5)
+```
+
+```{r}
+#| fig-width: 10
+#| fig-height: 4.8
+#| fig-alt: !expr sprintf("Two area charts of the weights of the four models for the counties of Virginia, from 2012 to %s. In the early nowcast, the national rate model and the claims model together have more than half of the weight in %s of the months. In the late nowcast, the state rate model has more than half of the weight in %s of the months. In the newest late nowcast, its weight is %s.", substr(max(w$month), 1, 4), pct(100 * share_early, 0), pct(100 * share_state, 0), pct(100 * late_now$w_state_rate, 0))
+ggplot(wl, aes(month, weight, fill = model)) +
+  geom_area(position = "stack", colour = NA) +
+  facet_wrap(~horizon, ncol = 2) +
+  scale_fill_manual(values = c("#a9aeb1", "#73b3e7", "#2378c3", "#162e51"), name = NULL) +
+  scale_y_continuous(labels = function(x) paste0(round(100 * x), "%"), expand = c(0, 0)) +
+  labs(x = NULL, y = "Weight in the model average") +
+  theme_qdt()
+```
+
+The weights move to the models that were accurate in the last months. The forgetting factor of 0.9 for each month makes the older months less important. The chart shows Virginia. Maryland and the District of Columbia have their own weights.
+
+## Method
+
+- **Target:** the unemployment rate of a county for the newest month that BLS has not published for counties. The rates are from Local Area Unemployment Statistics (LAUS), not seasonally adjusted.
+- **Two nowcasts for each month:** the early nowcast is on the day BLS publishes the national rate. The late nowcast is on the day BLS publishes the state rate.
+- **Real-time data:** ALFRED keeps each vintage of each series. Each nowcast uses only the values that existed on its day, also in the backtest.
+- **Four models:** each one starts from the last published county rate, and adds the seasonal norm. The seasonal norm is the median change between the same two calendar months in the last five years.
+  - **Seasonal:** the seasonal norm only.
+  - **National rate**, **Unemployment claims** and **State rate:** the seasonal norm, plus a slope times an unexpected change. The change is in the national rate, in the log of the state's weekly claims, or in the state rate. Each slope comes from the last 60 months of all counties of the state.
+- **Model average:** each model has a normal predictive distribution, with the error of its own past real-time nowcasts. The weight of each model comes from its discounted log predictive score (dynamic model averaging, with a forgetting factor of 0.9).
+- **Score:** each nowcast is compared with the first published county rate.
+- **October 2025:** BLS did not collect the household survey data for October 2025, so this month has no county, state or national rate. The models fill this one month by a straight line between September and November, but only as a lag. The backtest has no nowcast for October 2025.
+
+```{r}
+tags$p(class = "fine-print",
+  sprintf("The data load ran on %s. The models ran on %s.", substr(ns$vintages_loaded_utc, 1, 10), substr(ns$run_utc, 1, 10)))
+```
+
+:::
+
+```{r}
+tags$p(class = "fine-print",
+  "This product uses the FRED\u00ae API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.")
+```

@@ -21,14 +21,20 @@ div(class = "hero",
 ## Downloads
 
 ```{r}
+nc <- file.path(data_dir, "nowcast")
 files <- data.frame(
-  File = c("estimates.csv", "inputs.csv", "model.json", "check.json"),
-  Contents = c("One row for each county: the ACS estimate, the Fay-Herriot and hierarchical Bayes estimates, their errors and SAIPE.",
-               "One row for each county: the ACS estimate, the covariates and SAIPE, before the models.",
-               "The model settings and results: coefficients, variances and sampler checks.",
-               "The precision and the check against SAIPE, for all counties and by county size."),
-  Size = sapply(c("estimates.csv", "inputs.csv", "model.json", "check.json"),
-                function(f) sprintf("%.0f kB", file.size(file.path(data_dir, f)) / 1024))
+  File = c("estimates.csv", "inputs.csv", "model.json", "check.json",
+           "nowcast-current.csv", "nowcast-backtest.csv.gz", "nowcast-summary.json"),
+  Contents = c("Income: one row for each county with the ACS estimate, the Fay-Herriot and hierarchical Bayes estimates, their errors and SAIPE.",
+               "Income: one row for each county with the ACS estimate, the covariates and SAIPE, before the models.",
+               "Income: the model settings and results, for example coefficients, variances and sampler checks.",
+               "Income: the precision and the check against SAIPE, for all counties and by county size.",
+               "Nowcast: the newest nowcast of each county, with the prediction and the weight of each model.",
+               "Nowcast: each nowcast of the backtest, with the first published rate.",
+               "Nowcast: the errors of the backtest, by horizon, year and state, and the model weights."),
+  Size = sapply(c(file.path(data_dir, c("estimates.csv", "inputs.csv", "model.json", "check.json")),
+                  file.path(nc, c("current.csv", "backtest.csv.gz", "summary.json"))),
+                function(f) sprintf("%.0f kB", file.size(f) / 1024))
 )
 files$File <- lapply(files$File, function(f) tags$a(href = paste0("downloads/", f), f))
 html_table(files, caption = "Files")
@@ -43,11 +49,13 @@ html_table(
   data.frame(
     Source = c("American Community Survey 5-year, table B19013 and B01003", "SAIPE",
                "Local Area Unemployment Statistics (LAUS)", "Quarterly Census of Employment and Wages (QCEW)",
-               "IRS Statistics of Income, county data", "Cartographic boundary files (TIGER/Line)"),
+               "IRS Statistics of Income, county data", "ALFRED and FRED: vintages of the county, state and national unemployment rates, and of the weekly state unemployment claims",
+               "Cartographic boundary files (TIGER/Line)"),
     Publisher = c("U.S. Census Bureau", "U.S. Census Bureau", "U.S. Bureau of Labor Statistics",
-                  "U.S. Bureau of Labor Statistics", "Internal Revenue Service", "U.S. Census Bureau"),
-    `Used for` = c("Direct estimates, margins of error and population", "Check only",
-                   "Covariate", "Covariates", "Covariate", "Maps"),
+                  "U.S. Bureau of Labor Statistics", "Internal Revenue Service",
+                  "Federal Reserve Bank of St. Louis (data from BLS and the U.S. Department of Labor)", "U.S. Census Bureau"),
+    `Used for` = c("Income: direct estimates, margins of error and population", "Income: check only",
+                   "Income: covariate", "Income: covariates", "Income: covariate", "Nowcast: all inputs", "Maps"),
     check.names = FALSE
   ),
   caption = "Data sources"
@@ -59,20 +67,19 @@ html_table(
 - LAUS: [BLS Public Data API](https://www.bls.gov/developers/)
 - QCEW: [QCEW open data](https://www.bls.gov/cew/additional-resources/open-data/)
 - IRS: [SOI county data](https://www.irs.gov/statistics/soi-tax-stats-county-data)
+- ALFRED: [ArchivaL FRED](https://alfred.stlouisfed.org/)
 - Maps: [cartographic boundary files](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html)
 
-This product uses the Census Bureau Data API but is not endorsed or certified by the Census Bureau. BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.
+This product uses the Census Bureau Data API but is not endorsed or certified by the Census Bureau. BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov. This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.
 
-## Run it again
+## How it runs
 
-The code is in the public repository [quantdt/bayesian-estimation](https://github.com/quantdt/bayesian-estimation). A GitHub Actions workflow runs the data load and the models one time each year, after the new ACS 5-year release. Only that job gets the API keys. The site build uses only the stored files.
+No page of this site calls an API. GitHub Actions workflows load the data, run the models, and build the site from the stored files:
 
-1. Get a Census API key and a BLS API key. Put them in `.env` as `CENSUS_API_KEY` and `BLS_API_KEY`.
-2. Install the Python packages: `pip install -r requirements.txt`.
-3. Load the data: `python -m load.inputs --out data`.
-4. Install the R packages: `Rscript model/install.R`.
-5. Fit the models: `Rscript model/fit.R data`, then `Rscript model/check.R data`.
-6. Build the site: `bash site/build.sh`.
+- **Income estimates:** one time each year, after the new ACS 5-year release.
+- **Unemployment nowcast:** each weekday. The job loads the ALFRED vintages again, runs the backtest and the newest nowcast, and publishes a change.
+
+Only the data load jobs get the API keys. The model jobs and the site build get no keys. Each build checks the pages for accessibility (WCAG 2 AA) and for the writing rules (ASD-STE100).
 
 ```{r}
 tags$p(class = "fine-print", sprintf("Software of the last model run: %s, sae %s, brms %s, rstan %s.",

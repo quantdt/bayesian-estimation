@@ -1,0 +1,127 @@
+# Updates the unemployment nowcast (part B) each weekday.
+#
+#   load-data: the only job that gets the FRED key. It loads all ALFRED
+#              vintages of the county, state and national rates and of the
+#              weekly state claims.
+#   nowcast:   no keys. It runs the real-time backtest and the newest
+#              nowcast, runs the tests, and commits data/nowcast/ to main
+#              when ALFRED has new vintages. Then it starts the Site workflow.
+#
+# BLS publishes the national, state and county rates on different days, and
+# the states publish claims each week, so a daily check finds each release.
+
+name: Unemployment nowcast
+
+on:
+  schedule:
+    - cron: "20 16 * * 1-5" # 16:20 UTC on weekdays, after the morning releases
+  push:
+    branches: [main]
+    paths:
+      - "nowcast/**"
+      - "load/fred.py"
+      - "load/nowcast_inputs.py"
+      - ".github/workflows/nowcast.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: nowcast
+  cancel-in-progress: false
+
+jobs:
+  load-data:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: data # holds the keys; only main can use it
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install packages
+        run: python -m pip install -r requirements.txt
+      - name: Load the ALFRED vintages
+        # Name the key here; never pass all secrets. The loader never prints
+        # or saves a request URL, because the key is in the URL.
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: python -m load.nowcast_inputs --out data/nowcast
+      - name: Check the data for the key's value
+        uses: quantdt/showcase-template/.github/actions/leak-check@main
+        with:
+          paths: data/nowcast
+          env-names: FRED_API_KEY
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+      # Artifacts in a public repository can be downloaded by any signed-in
+      # GitHub user, so they hold only checked, public data.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vintages
+          path: |
+            data/nowcast/series.csv
+            data/nowcast/vintages.csv.gz
+            data/nowcast/inputs.json
+          retention-days: 3
+
+  nowcast:
+    needs: load-data
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # to commit the results
+      actions: write # to start the Site workflow
+    steps:
+      # Credentials stay on disk in this job only, because it pushes the results.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: vintages
+          path: data/nowcast
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install packages
+        run: python -m pip install -r requirements.txt
+      - name: Find new vintages
+        id: changed
+        run: |
+          if git diff --quiet -- data/nowcast/vintages.csv.gz data/nowcast/series.csv && [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+            echo "No new vintages"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Run the backtest and the nowcast
+        if: steps.changed.outputs.new == 'true'
+        run: python -m nowcast.run --data data/nowcast
+      - name: Run the tests
+        if: steps.changed.outputs.new == 'true'
+        run: python -m pytest -v
+      - name: Commit the results to main
+        if: steps.changed.outputs.new == 'true'
+        run: |
+          git config user.name "Quantitative Data Technologies"
+          git config user.email "31096766+quantdt@users.noreply.github.com"
+          git add data/nowcast
+          if git diff --cached --quiet -- data/nowcast/vintages.csv.gz data/nowcast/series.csv data/nowcast/current.csv data/nowcast/backtest.csv.gz; then
+            echo "No changes in the vintages or the nowcast"
+            exit 0
+          fi
+          git commit -m "Nowcast $(date -u +%F)" \
+            -m "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          echo "PUBLISH=true" >> "$GITHUB_ENV"
+      # Pushes made with this job's token do not start other workflows, so
+      # start the Site workflow to publish the new nowcast.
+      - name: Publish the results
+        if: env.PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run site.yml --ref main

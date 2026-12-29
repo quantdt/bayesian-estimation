@@ -6,6 +6,7 @@ project:
     - index.qmd
     - counties.qmd
     - state/*.qmd
+    - nowcast.qmd
     - method.qmd
     - data.qmd
   resources:
@@ -21,20 +22,18 @@ website:
     dismissable: false
     icon: info-circle
   site-url: https://quantdt.github.io/bayesian-estimation/
-  repo-url: https://github.com/quantdt/bayesian-estimation
   navbar:
     left:
       - href: index.qmd
         text: Overview
       - href: counties.qmd
         text: Counties
+      - href: nowcast.qmd
+        text: Unemployment nowcast
       - href: method.qmd
         text: Method
       - href: data.qmd
         text: Data
-    right:
-      - href: https://github.com/quantdt/bayesian-estimation
-        text: Source code
   page-footer:
     left: >-
       Built by Quantitative Data Technologies (QDT) with public Census Bureau,
