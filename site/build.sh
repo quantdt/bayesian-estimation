@@ -28,15 +28,18 @@ mv _site ../_site
 echo "Built $(find ../_site -name '*.html' | wc -l) pages, $(du -sh ../_site | cut -f1)"
 
 # QDT rule: a demo site has no links to its source code. The repository can
-# become private, and the site must still look complete.
+# become private, and the site must still look complete. No page links to
+# github.com (also not to GitHub Actions run logs), and no page shows the
+# words "Source code". tests/test_site.py has the same check.
 "${PYTHON:-python3}" - <<'PY'
 import pathlib, re, sys
 bad = []
 for page in pathlib.Path("../_site").rglob("*.html"):
-    text = page.read_text(encoding="utf-8")
-    # A link to GitHub, or a link with the text "Source code". (Quarto's own
-    # CSS has a comment with a GitHub address, which is not a link.)
-    if re.search(r"""href=["'][^"']*github\.com|>\s*source code\s*<""", text, re.IGNORECASE):
+    html = page.read_text(encoding="utf-8")
+    # Quarto's own CSS has a comment with a GitHub address, which is not a link.
+    body = re.sub(r"<(style|script)\b.*?</\1>", "", html, flags=re.S | re.I)
+    text = re.sub(r"<[^>]+>", " ", body)
+    if re.search(r"""href=["'][^"']*github\.com""", body, re.I) or re.search(r"source code", text, re.I):
         bad.append(str(page))
 if bad:
     print("::error::Pages with a source code or GitHub link: " + ", ".join(bad))
