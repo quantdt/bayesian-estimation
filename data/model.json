@@ -11,45 +11,45 @@
   ],
   "covariates": ["unemployment_rate", "log_avg_pay", "log_emp_per_capita", "log_population", "log_median_agi"],
   "fh": {
-    "sigma2_u": 0.00737626359568106,
+    "sigma2_u": 0.00737626359568107,
     "sigma2_u_no_covariates": 0.0567273216529866,
-    "variance_explained": 0.869969824403076,
+    "variance_explained": 0.869969824403075,
     "coefficients": {
       "Intercept": {
         "beta": 11.0951406176405,
-        "std.error": 0.00180562621928572,
+        "std.error": 0.00180562621928573,
         "tvalue": 6144.76047098473,
         "pvalue": 0
       },
       "log_avg_pay": {
-        "beta": 0.0186077750936018,
+        "beta": 0.018607775093605,
         "std.error": 0.00293235964933872,
-        "tvalue": 6.34566605695794,
-        "pvalue": 2.21465166559478e-10
+        "tvalue": 6.34566605695901,
+        "pvalue": 2.2146516655793e-10
       },
       "log_emp_per_capita": {
-        "beta": -0.0155103400785738,
-        "std.error": 0.00228011398377523,
-        "tvalue": -6.80244066259048,
-        "pvalue": 1.02861388954007e-11
+        "beta": -0.0155103400785755,
+        "std.error": 0.00228011398377522,
+        "tvalue": -6.80244066259123,
+        "pvalue": 1.02861388953472e-11
       },
       "log_median_agi": {
-        "beta": 0.198120171698159,
+        "beta": 0.198120171698154,
         "std.error": 0.00248495956139544,
-        "tvalue": 79.7277246583858,
+        "tvalue": 79.727724658384,
         "pvalue": 0
       },
       "log_population": {
-        "beta": 0.0475426776818799,
-        "std.error": 0.00224737341355583,
-        "tvalue": 21.1547744558645,
-        "pvalue": 2.49379070536209e-99
+        "beta": 0.047542677681879,
+        "std.error": 0.00224737341355584,
+        "tvalue": 21.154774455864,
+        "pvalue": 2.4937907053865e-99
       },
       "unemployment_rate": {
-        "beta": -0.00666927473036546,
+        "beta": -0.00666927473036751,
         "std.error": 0.00213993777731616,
-        "tvalue": -3.1165741364358,
-        "pvalue": 0.00182965669327315
+        "tvalue": -3.11657413643675,
+        "pvalue": 0.00182965669326724
       }
     },
     "method": "REML, log scale, Prasad-Rao MSE, crude bias-corrected back-transformation"
@@ -78,5 +78,5 @@
     "brms": "2.24.1",
     "rstan": "2.39.1"
   },
-  "fitted_utc": "2026-12-29T01:26:58Z"
+  "fitted_utc": "2026-12-29T02:34:10Z"
 }
