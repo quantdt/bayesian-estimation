@@ -8,7 +8,8 @@ suppressPackageStartupMessages({
   library(sf)
 })
 
-data_dir <- file.path("..", "data")
+# The pages are in site/ and in site/state/. Find data/ from either one.
+data_dir <- if (dir.exists(file.path("..", "data"))) file.path("..", "data") else file.path("..", "..", "data")
 est <- read.csv(file.path(data_dir, "estimates.csv"),
                 colClasses = c(fips = "character", state_fips = "character"))
 inputs_meta <- fromJSON(file.path(data_dir, "inputs.json"))
@@ -72,7 +73,9 @@ county_map <- function(values, breaks, labels, legend_title, na_label = "No esti
 }
 
 # ---- Tables ----------------------------------------------------------------
-html_table <- function(df, caption, align_left = 1, row_attrs = NULL, id = NULL) {
+# A table in a box that scrolls sideways on a small screen. The box is a
+# labeled region that the keyboard can reach (WCAG 2.1.1).
+html_table <- function(df, caption, align_left = 1, row_attrs = NULL, class = NULL) {
   header <- tags$thead(tags$tr(lapply(names(df), function(n) tags$th(scope = "col", n))))
   rows <- lapply(seq_len(nrow(df)), function(i) {
     cells <- lapply(seq_along(df), function(j) {
@@ -81,6 +84,72 @@ html_table <- function(df, caption, align_left = 1, row_attrs = NULL, id = NULL)
     attrs <- if (is.null(row_attrs)) list() else row_attrs[[i]]
     do.call(tags$tr, c(attrs, cells))
   })
-  div(class = "table-wrap",
-      tags$table(class = "data", id = id, tags$caption(caption), header, tags$tbody(rows)))
+  div(class = "table-wrap", tabindex = "0", role = "region", `aria-label` = caption,
+      tags$table(class = paste(c("data", class), collapse = " "), tags$caption(caption), header, tags$tbody(rows)))
+}
+
+# ---- States ----------------------------------------------------------------
+source(if (dir.exists("R")) file.path("R", "states.R") else file.path("..", "R", "states.R"))
+
+# A menu that opens the page of the selected state. Without JavaScript, the
+# list of states on the Counties page does the same work.
+state_menu <- function(selected = NULL, prefix = "state/") {
+  div(class = "toolbar state-menu", hidden = NA,
+    div(tags$label(`for` = "statemenu", "State"),
+        tags$select(id = "statemenu", `data-prefix` = prefix,
+          if (is.null(selected)) tags$option(value = "", "Select a state"),
+          lapply(names(state_names), function(s)
+            tags$option(value = s, selected = if (identical(s, selected)) NA, state_names[[s]])))),
+    tags$script(HTML("(function(){var m=document.getElementById('statemenu');if(!m)return;m.closest('.state-menu').hidden=false;m.addEventListener('change',function(){if(m.value)window.location.href=m.getAttribute('data-prefix')+m.value+'.html';});})();"))
+  )
+}
+
+state_page <- function(abbr) {
+  t <- est[est$state == abbr, ]
+  t <- t[order(t$county), ]
+  real <- !t$synthetic
+  tagList(
+    div(class = "hero",
+      tags$p(class = "eyebrow", tags$a(href = "../counties.html", "Counties"), " / ", state_names[[abbr]]),
+      tags$h1(state_names[[abbr]]),
+      tags$p(class = "lead", sprintf("Median household income of each county, %s, in the dollars of %d.",
+                                     period, inputs_meta$period[2]))),
+    tags$ul(class = "stats", `aria-label` = "Key figures",
+      stat("Counties", comma(nrow(t))),
+      stat("Typical error (CV)", pct(100 * median(t$hb_cv[real], na.rm = TRUE)),
+           from = pct(100 * median(t$direct_cv[real], na.rm = TRUE)),
+           note = "Median CV of the counties of the state: ACS, then the Bayes model."),
+      stat("Counties with a CV of more than 10%", comma(sum(t$hb_cv[real] > 0.10, na.rm = TRUE)),
+           from = comma(sum(t$direct_cv[real] > 0.10, na.rm = TRUE)),
+           note = "Number of counties: ACS, then the Bayes model.")
+    ),
+    div(class = "card-box",
+      div(class = "toolbar-row", state_menu(abbr, prefix = ""),
+          div(class = "toolbar county-tools", hidden = NA,
+              div(tags$label(`for` = "countyfilter", "County name contains"),
+                  tags$input(id = "countyfilter", type = "search", autocomplete = "off")),
+              tags$p(id = "countycount", class = "fine-print", role = "status", `aria-live` = "polite"))),
+      html_table(
+        setNames(data.frame(
+          t$county,
+          comma(t$population),
+          ifelse(is.na(t$direct), "No ACS estimate", paste0(dollars(t$direct), " \u00b1", dollars(t$direct_moe))),
+          dollars(t$fh),
+          dollars(t$hb),
+          paste0(dollars(t$hb_lo90), "\u2013", dollars(t$hb_hi90)),
+          pct(100 * t$direct_cv),
+          pct(100 * t$hb_cv),
+          dollars(t$saipe_mean)
+        ), c("County", "Population", "ACS estimate (\u00b1 margin of error)", "Fay-Herriot",
+             "Hierarchical Bayes", "Bayes 90% interval", "ACS CV", "Bayes CV", "SAIPE (mean of 5 years)")),
+        caption = sprintf("Median household income by county, %s, %s", state_names[[abbr]], period),
+        class = "county-table"
+      ),
+      tags$p(class = "fine-print",
+        "CV is the coefficient of variation: the standard error divided by the estimate. ",
+        "The 90% interval holds the 5th to the 95th percentile of the posterior distribution. ",
+        "A county with no ACS estimate gets the synthetic estimate of the model, from its covariates only."),
+      tags$script(HTML("(function(){var f=document.getElementById('countyfilter'),c=document.getElementById('countycount');var rows=[].slice.call(document.querySelectorAll('table.county-table tbody tr'));if(!f||!rows.length)return;f.closest('.county-tools').hidden=false;function u(){var q=f.value.trim().toLowerCase(),n=0;rows.forEach(function(r){var ok=!q||r.firstElementChild.textContent.toLowerCase().indexOf(q)!==-1;r.hidden=!ok;if(ok)n++;});c.textContent=n+(n===1?' county shown.':' counties shown.');}f.addEventListener('input',u);u();})();"))
+    )
+  )
 }

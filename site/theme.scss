@@ -94,3 +94,12 @@ table.data thead th { background: $base-lightest; color: $ink; }
 
 // Quarto wraps each R output in a box that can scroll sideways. The hero and the tiles fit, so they need no scroll bar.
 .cell-output-display:has(> .hero), .cell-output-display:has(> .stats) { overflow: visible; }
+
+// The list of states on the Counties page.
+.state-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: 0.5rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+.state-grid a { display: block; padding: 0.45rem 0.65rem; border: 1px solid $base-lighter; border-radius: 0.25rem; text-decoration: none; background: #ffffff; }
+.state-grid a:hover { border-color: $primary-uswds; background: $blue-10; }
+.state-grid .state-name { display: block; font-weight: 700; text-decoration: underline; }
+.state-grid .state-meta { display: block; font-size: 0.8rem; color: $base-dark; }
+.toolbar-row { display: flex; flex-wrap: wrap; gap: 0 2rem; align-items: end; }
+.hero .eyebrow a { color: $blue-10; }

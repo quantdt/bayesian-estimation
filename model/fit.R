@@ -22,6 +22,13 @@
 # On the log scale it is (SE / estimate)^2, from the ACS margin of error.
 # A county with no direct estimate gets the synthetic estimate of the model.
 
+# Print an error as a GitHub annotation, which anyone can read without a
+# sign-in, and stop with a failure.
+options(error = function() {
+  cat(sprintf("::error title=%s::%s\n", "model/fit.R", gsub("[\r\n]+", " ", geterrmessage())))
+  quit(save = "no", status = 1)
+})
+
 suppressPackageStartupMessages({
   library(sae)
   library(brms)

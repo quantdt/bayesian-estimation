@@ -54,3 +54,4 @@ site/*_files/
 .quarto/
 .Rhistory
 raw/
+site/state/

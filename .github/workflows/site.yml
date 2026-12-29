@@ -32,6 +32,6 @@ jobs:
       build-command: bash site/build.sh
       site-dir: _site
       base-path: /bayesian-estimation/
-      a11y-max-pages: 10
-      a11y-viewport-pages: index.html counties.html
+      a11y-max-pages: 12
+      a11y-viewport-pages: index.html counties.html state/VA.html
       deploy: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}

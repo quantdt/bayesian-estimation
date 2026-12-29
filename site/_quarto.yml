@@ -1,9 +1,11 @@
 project:
   type: website
   output-dir: _site
+  pre-render: R/make_state_pages.R
   render:
     - index.qmd
     - counties.qmd
+    - state/*.qmd
     - method.qmd
     - data.qmd
   resources:

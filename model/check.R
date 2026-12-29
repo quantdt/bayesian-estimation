@@ -16,6 +16,13 @@
 # of estimate / SAIPE over all counties). The result is the median of
 # |log(estimate / SAIPE) - log(national ratio)|, in percent.
 
+# Print an error as a GitHub annotation, which anyone can read without a
+# sign-in, and stop with a failure.
+options(error = function() {
+  cat(sprintf("::error title=%s::%s\n", "model/check.R", gsub("[\r\n]+", " ", geterrmessage())))
+  quit(save = "no", status = 1)
+})
+
 suppressPackageStartupMessages(library(jsonlite))
 
 args <- commandArgs(trailingOnly = TRUE)

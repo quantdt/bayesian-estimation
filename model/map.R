@@ -7,6 +7,13 @@
 # million, from TIGER/Line. They need no key. Alaska and Hawaii move to the
 # lower left of the map (tigris::shift_geometry), in the Albers projection.
 
+# Print an error as a GitHub annotation, which anyone can read without a
+# sign-in, and stop with a failure.
+options(error = function() {
+  cat(sprintf("::error title=%s::%s\n", "model/map.R", gsub("[\r\n]+", " ", geterrmessage())))
+  quit(save = "no", status = 1)
+})
+
 suppressPackageStartupMessages({
   library(sf)
   library(tigris)

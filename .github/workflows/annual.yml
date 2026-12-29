@@ -91,8 +91,11 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq libgdal-dev libgeos-dev libproj-dev libudunits2-dev libcurl4-openssl-dev libssl-dev
           Rscript model/install.R
-      - name: Download the map shapes
-        run: Rscript model/map.R data
+      - name: Download the map shapes, if they are not in the repository
+        # The shapes change only when county borders change. To get them
+        # again, delete data/map/counties.gpkg and run this workflow.
+        run: |
+          if [ ! -f data/map/counties.gpkg ]; then Rscript model/map.R data; fi
       - name: Fit the models
         run: Rscript model/fit.R data
       - name: Compare the estimates

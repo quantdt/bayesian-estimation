@@ -21,5 +21,5 @@ mv _site ../_site
 # The text of the pages comes partly from the R code, so check the built
 # pages for the STE writing rules. An error stops the build. County names
 # such as "Loving County" give warnings only.
-"${PYTHON:-python3}" ../.github/actions/ste-check/ste_check.py --config ../.ste.toml --format plain ../_site/*.html
+"${PYTHON:-python3}" ../.github/actions/ste-check/ste_check.py --config ../.ste.toml --format plain ../_site/*.html ../_site/state/*.html
 echo "Built $(find ../_site -name '*.html' | wc -l) pages, $(du -sh ../_site | cut -f1)"
