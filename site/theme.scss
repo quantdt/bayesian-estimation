@@ -80,8 +80,11 @@ figure img, .quarto-figure img { max-width: 100%; height: auto; }
 table.data { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
 table.data caption { caption-side: top; color: $ink; font-weight: 700; text-align: left; padding: 0 0 0.5rem; }
 table.data th, table.data td { border-bottom: 1px solid $base-lighter; padding: 0.4rem 0.6rem; text-align: right; vertical-align: top; }
-table.data th:first-child, table.data td:first-child { text-align: left; }
-table.data td { white-space: nowrap; }
+// Column alignment (html_table in R/setup.R): text on the left, and it wraps;
+// numbers on the right, on one line.
+table.data .al-l { text-align: left; white-space: normal; }
+table.data .al-ln { text-align: left; white-space: nowrap; }
+table.data .al-r { text-align: right; white-space: nowrap; }
 table.data caption { text-align: left; }
 table.data thead th { background: $base-lightest; color: $ink; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: end; margin: 0 0 1rem; }

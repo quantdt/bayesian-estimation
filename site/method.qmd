@@ -117,7 +117,8 @@ html_table(
               sprintf("%s (mean)", period), sprintf("%s (mean of the annual averages)", period), period),
     check.names = FALSE
   ),
-  caption = "Covariates of both models"
+  caption = "Covariates of both models",
+  align = c("l", "l", "l")
 )
 ```
 

@@ -37,7 +37,7 @@ files <- data.frame(
                 function(f) sprintf("%.0f kB", file.size(f) / 1024))
 )
 files$File <- lapply(files$File, function(f) tags$a(href = paste0("downloads/", f), f))
-html_table(files, caption = "Files")
+html_table(files, caption = "Files", align = c("ln", "l", "r"))
 ```
 
 The CSV files use the five-digit county FIPS code as the key. Money values are in the dollars of `r inputs_meta$period[2]`.
@@ -58,7 +58,8 @@ html_table(
                    "Income: covariate", "Income: covariates", "Income: covariate", "Nowcast: all inputs", "Maps"),
     check.names = FALSE
   ),
-  caption = "Data sources"
+  caption = "Data sources",
+  align = c("l", "l", "l")
 )
 ```
 

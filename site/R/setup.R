@@ -75,11 +75,16 @@ county_map <- function(values, breaks, labels, legend_title, na_label = "No esti
 # ---- Tables ----------------------------------------------------------------
 # A table in a box that scrolls sideways on a small screen. The box is a
 # labeled region that the keyboard can reach (WCAG 2.1.1).
-html_table <- function(df, caption, align_left = 1, row_attrs = NULL, class = NULL) {
-  header <- tags$thead(tags$tr(lapply(names(df), function(n) tags$th(scope = "col", n))))
+# align: one code for each column. "l" = left, and the text wraps; "ln" =
+# left, on one line; "r" = right, on one line (numbers). Without align, the
+# first column is on the left and the other columns are numbers.
+html_table <- function(df, caption, align = NULL, row_attrs = NULL, class = NULL) {
+  if (is.null(align)) align <- c("l", rep("r", ncol(df) - 1))
+  cls <- paste0("al-", align)
+  header <- tags$thead(tags$tr(lapply(seq_along(df), function(j) tags$th(scope = "col", class = cls[j], names(df)[j]))))
   rows <- lapply(seq_len(nrow(df)), function(i) {
     cells <- lapply(seq_along(df), function(j) {
-      if (j == 1) tags$th(scope = "row", df[i, j]) else tags$td(df[i, j])
+      if (j == 1) tags$th(scope = "row", class = cls[j], df[i, j]) else tags$td(class = cls[j], df[i, j])
     })
     attrs <- if (is.null(row_attrs)) list() else row_attrs[[i]]
     do.call(tags$tr, c(attrs, cells))
