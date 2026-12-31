@@ -1,12 +1,14 @@
-# Weekly update checks. In a showcase repository, add an entry for each
-# package ecosystem it uses, such as "pip" or "npm", with its directory.
+# Weekly update checks, on Thursdays. Each QDT repository has its own day
+# for its weekly jobs, so they do not run on the same day.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+      day: thursday
   - package-ecosystem: pip
     directory: /
     schedule:
       interval: weekly
+      day: thursday
